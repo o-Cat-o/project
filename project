@@ -1,0 +1,127 @@
+#include <iostream>
+#include <vector>
+#include <cstdlib>
+#include <ctime>
+
+using namespace std;
+
+struct Position {
+    int x, y;
+};
+
+enum Direction { STOP = 0, LEFT, RIGHT, UP, DOWN };
+
+class SnakeGame {
+private:
+    int width, height;
+    bool gameOver;
+    int score;
+    Position fruit;
+    vector<Position> snake;
+    Direction dir;
+
+public:
+    SnakeGame(int w, int h)
+        : width(w), height(h), gameOver(false), score(0), dir(STOP) {
+        snake.push_back({width / 2, height / 2});
+        spawnFruit();
+    }
+
+    void spawnFruit() {
+        fruit.x = rand() % (width - 2) + 1;
+        fruit.y = rand() % (height - 2) + 1;
+    }
+
+    void draw() {
+        system("cls"); // Windows; для Linux заміни на system("clear")
+        for (int i = 0; i < width + 2; i++) cout << "#";
+        cout << "\n";
+
+        for (int y = 0; y < height; y++) {
+            cout << "#";
+            for (int x = 0; x < width; x++) {
+                bool printed = false;
+
+                if (x == fruit.x && y == fruit.y) {
+                    cout << "O";
+                    printed = true;
+                }
+
+                for (size_t i = 0; i < snake.size(); i++) {
+                    if (snake[i].x == x && snake[i].y == y) {
+                        cout << (i == 0 ? "X" : "x");
+                        printed = true;
+                        break;
+                    }
+                }
+
+                if (!printed) cout << " ";
+            }
+            cout << "#\n";
+        }
+
+        for (int i = 0; i < width + 2; i++) cout << "#";
+        cout << "\nScore: " << score << "\n";
+        cout << "Controls: W/A/S/D + Enter. Q to quit.\n";
+    }
+
+    void input() {
+        cout << "Move: ";
+        char c;
+        cin >> c;
+        switch (c) {
+            case 'a': case 'A': if (dir != RIGHT) dir = LEFT; break;
+            case 'd': case 'D': if (dir != LEFT) dir = RIGHT; break;
+            case 'w': case 'W': if (dir != DOWN) dir = UP; break;
+            case 's': case 'S': if (dir != UP) dir = DOWN; break;
+            case 'q': case 'Q': gameOver = true; break;
+            default: break;
+        }
+    }
+
+    void logic() {
+        if (dir == STOP) return;
+
+        Position newHead = snake.front();
+        switch (dir) {
+            case LEFT:  newHead.x--; break;
+            case RIGHT: newHead.x++; break;
+            case UP:    newHead.y--; break;
+            case DOWN:  newHead.y++; break;
+            default: break;
+        }
+
+        if (newHead.x < 0 || newHead.x >= width || newHead.y < 0 || newHead.y >= height)
+            gameOver = true;
+
+        for (auto &seg : snake) {
+            if (seg.x == newHead.x && seg.y == newHead.y)
+                gameOver = true;
+        }
+
+        snake.insert(snake.begin(), newHead);
+
+        if (newHead.x == fruit.x && newHead.y == fruit.y) {
+            score++;
+            spawnFruit();
+        } else {
+            snake.pop_back();
+        }
+    }
+
+    void run() {
+        while (!gameOver) {
+            draw();
+            input();
+            logic();
+        }
+        cout << "\nGame Over! Final score: " << score << "\n";
+    }
+};
+
+int main() {
+    srand(static_cast<unsigned>(time(nullptr)));
+    SnakeGame game(20, 10);
+    game.run();
+    return 0;
+}
